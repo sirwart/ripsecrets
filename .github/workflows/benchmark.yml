@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     name: Run and publish benchmarks
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Clone getsentry/sentry
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: getsentry/sentry
           ref: f5d9a4c3e403d3419dea9b0005408d34d30c6015
@@ -23,7 +23,7 @@ jobs:
         run: find benches -name "*.md" -delete
 
       - name: Install nix
-        uses: cachix/install-nix-action@v18
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
       - name: Run benchmark
         run: |
@@ -31,7 +31,7 @@ jobs:
           cargo bench --bench find_secrets -- --output-format bencher >benchmark.txt 2>/dev/null
 
       - name: Store benchmark result
-        uses: benchmark-action/github-action-benchmark@v1.20.7
+        uses: benchmark-action/github-action-benchmark@4322e5726e6334590d251fc4f92bec0efafc45dc # v1.22.2
         with:
           tool: cargo
           output-file-path: benchmark.txt
