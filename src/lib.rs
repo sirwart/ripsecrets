@@ -43,13 +43,13 @@ fn predefined_secret_regexes() -> Vec<&'static str> {
         "PuTTY-User-Key-File-2",
         // Private keys
         r"AGE-SECRET-KEY-1[\dA-Z]{58}", // age secret key
-        "-{5}BEGIN DSA PRIVATE KEY-{5}(?:$|[^-]{63,}-{5}END)",
-        "-{5}BEGIN EC PRIVATE KEY-{5}(?:$|[^-]{63,}-{5}END)",
-        "-{5}BEGIN OPENSSH PRIVATE KEY-{5}(?:$|[^-]{63,}-{5}END)",
-        "-{5}BEGIN PGP PRIVATE KEY BLOCK-{5}(?:$|[^-]{63,}-{5}END)",
-        "-{5}BEGIN PRIVATE KEY-{5}(?:$|[^-]{63,}-{5}END)",
-        "-{5}BEGIN RSA PRIVATE KEY-{5}(?:$|[^-]{63,}-{5}END)",
-        "-{5}BEGIN SSH2 ENCRYPTED PRIVATE KEY-{5}(?:$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN DSA PRIVATE KEY-{5}(?:\r?$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN EC PRIVATE KEY-{5}(?:\r?$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN OPENSSH PRIVATE KEY-{5}(?:\r?$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN PGP PRIVATE KEY BLOCK-{5}(?:\r?$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN PRIVATE KEY-{5}(?:\r?$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN RSA PRIVATE KEY-{5}(?:\r?$|[^-]{63,}-{5}END)",
+        r"-{5}BEGIN SSH2 ENCRYPTED PRIVATE KEY-{5}(?:\r?$|[^-]{63,}-{5}END)",
         matcher::RANDOM_STRING_REGEX,
     ];
 }
@@ -230,6 +230,32 @@ mod tests {
                 BufferWriter::stdout(ColorChoice::Never),
             );
             assert_eq!(res.unwrap(), 1, "{:?}", entry.file_name());
+        }
+    }
+
+    #[test]
+    fn crlf_line_endings() {
+        // Every secret that's found in a file with \n line endings should also be found with \r\n
+        for dir in ["test/one_per_line", "test/one_per_file"] {
+            for maybe_entry in fs::read_dir(dir).unwrap() {
+                let entry = maybe_entry.unwrap();
+                let contents = fs::read_to_string(entry.path()).unwrap();
+                let expected = match dir {
+                    "test/one_per_line" => contents.matches('\n').count(),
+                    _ => 1,
+                };
+                let crlf_dir = tempfile::tempdir().unwrap();
+                let crlf_path = crlf_dir.path().join(entry.file_name());
+                fs::write(&crlf_path, contents.replace('\n', "\r\n")).unwrap();
+                let res = find_secrets(
+                    &[crlf_path],
+                    &[],
+                    false,
+                    false,
+                    BufferWriter::stdout(ColorChoice::Never),
+                );
+                assert_eq!(res.unwrap(), expected, "{:?}", entry.file_name());
+            }
         }
     }
 
